@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Image Classification</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(120deg, #89f7fe, #66a6ff);
+            text-align: center;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            width: 90%;
+            max-width: 500px;
+            margin: auto;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #174ea6;
+        }
+
+        input {
+            margin: 20px;
+            padding: 10px;
+        }
+
+        img {
+            width: 250px;
+            max-width: 100%;
+            border-radius: 10px;
+            margin: 15px;
+        }
+
+        button {
+            background: #007bff;
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        #result {
+            margin-top: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            color: green;
+        }
+
+        #status {
+            color: #555;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>AI Image Classification</h1>
+
+    <p>Upload an image to identify its class</p>
+
+    <input type="file" id="imageUpload" accept="image/*">
+
+    <br>
+
+    <img id="preview" style="display:none;">
+
+    <br>
+
+    <button onclick="predict()">Predict Image</button>
+
+    <p id="status">Loading AI Model...</p>
+
+    <div id="result"></div>
+
+</div>
+
+<script>
+
+const MODEL_URL =
+"https://teachablemachine.withgoogle.com/models/zT9fc9_0y/";
+
+let model = null;
+
+async function loadModel() {
+    try {
+        model = await tmImage.load(
+            MODEL_URL + "model.json",
+            MODEL_URL + "metadata.json"
+        );
+
+        document.getElementById("status").innerHTML =
+            "AI Model Loaded Successfully!";
+    } catch (error) {
+        document.getElementById("status").innerHTML =
+            "Error loading model. Check your internet connection.";
+        console.error(error);
+    }
+}
+
+loadModel();
+
+const upload = document.getElementById("imageUpload");
+const preview = document.getElementById("preview");
+
+upload.addEventListener("change", function(event) {
+
+    const file = event.target.files[0];
+
+    if (file) {
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = "inline-block";
+
+        document.getElementById("result").innerHTML = "";
+    }
+
+});
+
+async function predict() {
+
+    if (!model) {
+        alert("Please wait until the model loads.");
+        return;
+    }
+
+    if (!preview.src || preview.style.display === "none") {
+        alert("Please upload an image first!");
+        return;
+    }
+
+    document.getElementById("result").innerHTML =
+        "Predicting...";
+
+    const predictions = await model.predict(preview);
+
+    predictions.sort((a, b) =>
+        b.probability - a.probability
+    );
+
+    let output = "";
+
+    output += "<h3>Prediction Result</h3>";
+
+    predictions.forEach(item => {
+
+        output += `
+            <p>
+            ${item.className} :
+            ${(item.probability * 100).toFixed(2)}%
+            </p>
+        `;
+
+    });
+
+    document.getElementById("result").innerHTML = output;
+}
+
+</script>
+
+</body>
+</html>
